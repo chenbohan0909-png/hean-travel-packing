@@ -1,9 +1,10 @@
 {
   "framework": null,
+  "regions": ["iad1"],
   "installCommand": "npm ci --prefix frontend && npm ci --prefix backend --ignore-scripts",
-  "buildCommand": "npm run build --prefix backend && VITE_CLOUD=1 npm run build --prefix frontend",
+  "buildCommand": "node cloud-build.cjs && npm run build --prefix backend && VITE_CLOUD=1 npm run build --prefix frontend",
   "outputDirectory": "frontend/dist",
-  "functions": { "api/index.js": { "maxDuration": 180, "includeFiles": "backend/{dist/**,db/migrations/**}" } },
+  "functions": { "api/index.js": { "maxDuration": 180, "includeFiles": "backend/{dist/**,db/migrations/**,package.json,node_modules/**/package.json}" } },
   "rewrites": [{ "source": "/v1/:path*", "destination": "/api?route=:path*" }],
   "headers": [{ "source": "/(.*)", "headers": [
     {"key":"X-Robots-Tag","value":"noindex, nofollow"},
