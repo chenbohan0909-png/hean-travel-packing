@@ -1,0 +1,6 @@
+{
+  "appId": "com.hean.packing",
+  "appName": "赫安行囊",
+  "webDir": "dist",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

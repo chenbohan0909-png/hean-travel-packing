@@ -1,0 +1,19 @@
+<title>07｜旅行清单 · 产品工作流与技术架构图</title>
+<p><a href="https://tcnyhs6n65cc.feishu.cn/wiki/WeDgwwqsFigq4mkJM2AcBFvUnBc">Demo PRD</a>　·　<a href="https://tcnyhs6n65cc.feishu.cn/wiki/BqfhwROUqisEcXkvL6ScDTWGnAb">Skill 与工具设计</a>　·　<a href="https://tcnyhs6n65cc.feishu.cn/wiki/I5qkwmNeLivWm3kf142cgToSn5u">AI 输入输出协议</a></p>
+<blockquote><p>前四张图展示 Demo 的设计，范围到出发前收齐行李。第五张图展示 PRD 2.0 的长期规划。</p></blockquote>
+<h1>01　产品整体工作流</h1>
+<p>个人可以独立完成准备。多人同行时，每位成员确认自己的计划，再按实际携带情况核对进度。</p>
+<img path="@./1.png" name="01 产品整体工作流.png" width="1200" height="760"/>
+<h1>02　多人协作与收齐条件</h1>
+<p>以两人分担两瓶饮用水为例，区分认领够量、本人装好和全队收齐三个状态。</p>
+<img path="@./2.png" name="02 多人协作工作流.png" width="1200" height="760"/>
+<h1>03　Agent 路由与后端架构</h1>
+<p>后端按用户动作分发任务。三个 Skill 共用 DeepSeek V4.1 Flash，工具由程序调用，认领和装包直接走业务服务。</p>
+<img path="@./3.png" name="03 后端技术架构.png" width="1200" height="760"/>
+<h1>04　智能检查与查重</h1>
+<p>以温泉行程为例，分别处理缺少泳衣和洗护用品疑似重复。用户决定是否采纳，系统不自动删除或合并。</p>
+<img path="@./4.png" name="04 智能检查工作流.png" width="1200" height="760"/>
+<h1>05　完整旅程规划 · PRD 2.0</h1>
+<p>绿色节点标出 Demo 范围。路线规划、在途调整、退房检查和旅行复盘属于后续规划。</p>
+<img path="@./5.png" name="05 完整产品工作流.png" width="1200" height="760"/>
+<h2>下载五图合集</h2><source path="@./旅行清单工作流与架构.pdf" name="旅行清单工作流与架构.pdf"/>
