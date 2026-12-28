@@ -48,7 +48,7 @@ const oldDemo = computed(
 );
 const localRules = computed(() => assistantMode.value === "local-rules");
 const liveAI = computed(() => assistantMode.value === "enabled");
-const sharedURL = ref(previewKey ? location.origin + location.pathname : "");
+const sharedURL = ref(previewKey || import.meta.env.VITE_CLOUD === "1" ? location.origin + location.pathname : "");
 const qrImage = ref("");
 const qrTitle = ref("");
 const qrDialog = ref(null);

@@ -86,7 +86,7 @@ async function request(path, body, method = body ? "POST" : "GET", version) {
         body: body ? JSON.stringify(body) : undefined,
         // The initial sentence may finish inline, including live weather.
         signal: AbortSignal.timeout(
-          body?.text && path.startsWith("drafts") ? 110000 : 20000,
+          import.meta.env.VITE_CLOUD === "1" || (body?.text && path.startsWith("drafts")) ? 145000 : 20000,
         ),
       });
       const mode = res.headers.get("X-Packing-Assistant");

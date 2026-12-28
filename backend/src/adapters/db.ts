@@ -23,11 +23,11 @@ export const digest = (s: string) =>
 // Apply only a suffix of the checked-in migration history. Refuse missing,
 // reordered, or rewritten migrations before the API or worker can start.
 function migrationFiles() {
-  return readdirSync("db/migrations")
+  return readdirSync(__dirname + "/../../db/migrations")
     .filter((f) => f.endsWith(".sql"))
     .sort()
     .map((name) => {
-      const sql = readFileSync("db/migrations/" + name, "utf8");
+      const sql = readFileSync(__dirname + "/../../db/migrations/" + name, "utf8");
       return { name, sql, checksum: digest(sql) };
     });
 }
