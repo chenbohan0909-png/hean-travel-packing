@@ -127,9 +127,23 @@ export async function api(...args) {
 }
 export async function result(d) {
   if (!d.poll_url) return d;
+  let transientErrors = 0;
   for (let n = 0; n < 90; n++) {
     await new Promise((r) => setTimeout(r, 1200));
-    const task = await api("operations/" + d.operation_id);
+    // Retry only the status read. Never resubmit an AI job or retry a terminal failure.
+    let task;
+    try {
+      task = await api("operations/" + d.operation_id);
+    } catch (error) {
+      if (
+        ["INTERNAL_ERROR", "NETWORK"].includes(error.code) &&
+        transientErrors < 2
+      ) {
+        transientErrors++;
+        continue;
+      }
+      throw error;
+    }
     if (task.status === "succeeded") return task.result_ref;
     if (!["queued", "running"].includes(task.status))
       throw failure(
