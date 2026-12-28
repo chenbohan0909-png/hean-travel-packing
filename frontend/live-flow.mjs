@@ -7,7 +7,15 @@ if (!process.argv.includes("--live"))
   throw Error("需传入 --live 才会调用真实模型");
 const out = "previews/live";
 mkdirSync(out, { recursive: true });
-const url = (await getSharedURL()) || "http://localhost:5190/";
+const port = process.argv.find((arg) => arg.startsWith("--port="))?.slice(7);
+if (
+  port !== undefined &&
+  (!/^\d{1,5}$/.test(port) || +port < 1 || +port > 65535)
+)
+  throw Error("请指定本机 Vite 端口，如 --port=5173");
+const url = port
+  ? `http://localhost:${port}/`
+  : (await getSharedURL()) || "http://localhost:5190/";
 const browser = await chromium.launch({ channel: "chrome", timeout: 90000 });
 let requests = 0,
   weather,
@@ -20,7 +28,7 @@ const guest = async (width, height) => {
     timezoneId: "Asia/Shanghai",
     permissions: ["clipboard-write"],
   });
-  p.setDefaultTimeout(40000);
+  p.setDefaultTimeout(90000);
   p.setDefaultNavigationTimeout(90000);
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("response", async (r) => {
@@ -76,6 +84,7 @@ const a = await guest(1366, 900),
   b = await guest(390, 844);
 try {
   await a.goto(url);
+  if (port) assert.equal(a.url(), url, "发生了跳转，请检查前端端口");
   await by(a, "AI 整理行囊").waitFor();
   const input = a.getByPlaceholder("周五和小王去杭州两天");
   await input.fill("周五和小王去杭州两天，共两人，一起带两瓶饮用水。");
@@ -97,13 +106,11 @@ try {
       [1, "出发日期"],
       [2, "返程日期"],
     ]) {
-      await a
-        .getByLabel(field)
-        .fill(
-          new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "Asia/Shanghai",
-          }).format(+today + 86400000 * n),
-        );
+      await a.getByLabel(field).fill(
+        new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Asia/Shanghai",
+        }).format(+today + 86400000 * n),
+      );
     }
     await click(a, "更新天气");
   }
@@ -115,6 +122,11 @@ try {
   )
     await click(a, a.getByLabel("增加"));
   if (await by(a, "跳过").count()) await click(a, "跳过");
+  if (weather?.status === "unavailable") {
+    console.log("天气暂不可用，等失败缓存过期后重试一次");
+    await new Promise((resolve) => setTimeout(resolve, 61000));
+    await click(a, "更新天气");
+  }
   await shot(a, "02-weather");
   console.log("天气", weather?.status, weather?.source, weather?.detail);
   assert.equal(weather?.status, "forecast");
@@ -122,8 +134,13 @@ try {
   const started = performance.now();
   await click(a, "生成清单");
   await by(a, "确认并创建清单").waitFor({ timeout: 5000 });
-  console.log("生成清单耗时（秒）", ((performance.now()-started)/1000).toFixed(1));
-  const charging = generated?.filter(i => /充电|数据线/.test(i.name)).map(i => i.name);
+  console.log(
+    "生成清单耗时（秒）",
+    ((performance.now() - started) / 1000).toFixed(1),
+  );
+  const charging = generated
+    ?.filter((i) => /充电|数据线/.test(i.name))
+    .map((i) => i.name);
   console.log("充电相关", charging);
   console.log("生成条数", generated?.length);
   assert(generated?.length);

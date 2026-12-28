@@ -45,7 +45,8 @@ const messages = {
   CLAIM_EXCEEDS_GAP: "认领量不能超过当前缺口",
   TARGET_BELOW_CLAIMED: "共用总量不能低于已认领数量",
   PREVIEW_EXPIRED: "草稿建议已过期，请返回行程重新生成",
-  RESULT_UNKNOWN: "AI 服务连接中断，结果未确认。请先核对当前内容，再决定是否重试",
+  RESULT_UNKNOWN:
+    "AI 服务连接中断，结果未确认。请先核对当前内容，再决定是否重试",
   TIMEOUT: "处理超时，请稍后重试或继续手动编辑",
   PROVIDER_UNAVAILABLE: "暂时无法整理行程，请手动填写",
   AI_OUTPUT_INVALID: "未能读懂本次结果，请重试或手动填写",
@@ -86,7 +87,11 @@ async function request(path, body, method = body ? "POST" : "GET", version) {
         body: body ? JSON.stringify(body) : undefined,
         // The initial sentence may finish inline, including live weather.
         signal: AbortSignal.timeout(
-          import.meta.env.VITE_CLOUD === "1" || (body?.text && path.startsWith("drafts")) ? 145000 : 20000,
+          import.meta.env.DEV ||
+            import.meta.env.VITE_CLOUD === "1" ||
+            (body?.text && path.startsWith("drafts"))
+            ? 145000
+            : 20000,
         ),
       });
       const mode = res.headers.get("X-Packing-Assistant");

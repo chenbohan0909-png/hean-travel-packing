@@ -24,12 +24,15 @@ node -v
 npm -v
 ```
 
-已安装 Git 的用户可以执行以下命令。
+已安装 Git 的用户建议先轻量下载，跳过体积较大的设计稿。运行前后端只需要下面这些目录。
 
 ```sh
-git clone https://github.com/chenbohan0909-png/hean-travel-packing.git
+git clone --depth 1 --filter=blob:none --sparse https://github.com/chenbohan0909-png/hean-travel-packing.git
 cd hean-travel-packing
+git sparse-checkout set frontend backend
 ```
+
+要运行完整测试、查看设计稿或部署 Vercel，请先在轻量副本根目录运行 `git sparse-checkout disable`，补齐包括 `api/` 在内的全部文件。
 
 使用 ZIP 的用户请先解压，再在解压后的项目文件夹中打开终端。看到 `frontend` 和 `backend` 两个目录，就说明位置正确。以下命令均从这个**项目根目录**开始，除非步骤中另有说明。
 
@@ -111,11 +114,13 @@ npm run build
 node --env-file=.env dist/server.js --migrate
 ```
 
-迁移正常结束后，终端会回到命令提示符。使用 Neon 时，现在可以将 `.env` 的 `DATABASE_URL` 换成同一分支、数据库和角色的池化地址。继续在终端一执行以下命令并保持运行。
+看到 `数据库迁移完成` 后，终端会回到命令提示符。连接中断时可用同一条命令重试。对 Neon 地址，启动脚本会把 `sslmode=require` 按 `verify-full` 处理，验证证书和主机名。使用 Neon 时，现在可以将 `.env` 的 `DATABASE_URL` 换成同一分支、数据库和角色的池化地址。继续在终端一执行以下命令并保持运行。
 
 ```sh
 node --env-file=.env dist/server.js
 ```
+
+看到 `后端已启动` 后，检查 AI 和天气是否显示「已配置」。这只说明配置已加载，实际调用还要按第 6 步验证。
 
 ### 5. 启动前端
 
@@ -127,11 +132,31 @@ npm --prefix frontend run dev
 
 打开终端打印的 `Local` 地址，通常是 [http://localhost:5173](http://localhost:5173)。前端默认把 `/v1` 请求转发给 `http://127.0.0.1:3000`。修改过后端端口时，需要同步设置前端启动环境变量 `API_TARGET`。
 
+如果打开的是旧项目，停止刚启动的前端，改用 `npm --prefix frontend run dev -- --port 5177 --strictPort`，再访问终端显示的新地址。
+
 ### 6. 验证配置
 
 - **数据库**：创建行程，刷新后从「我的行程」重新进入。用同一浏览器重启服务后再次查看，确认数据仍在。
 - **AI 和天气**：输入「明天去杭州两天，两个人」，点「AI 整理行囊」，确认日期和天气，再点「生成清单」。创建清单后补充游泳活动，点「AI 检查」查看结果。
 - **协作与隐私**：用另一个浏览器打开双人行程的邀请链接。分别装包，切换到「分栏」查看进度。把某件个人物品转为私密，确认同行人的公开清单不再展示你的这条记录。
+
+#### 可选 · 用 Chrome 自动验证双人流程
+
+仅在自己的测试库和测试密钥上执行。保持前后端运行，安装 Google Chrome，在第三个终端从项目根目录执行。把端口换成上一步实际显示的端口。
+
+```sh
+cd frontend
+node live-flow.mjs --live --port=5173
+```
+
+脚本会创建两个访客和测试行程，调用真实 AI（可能计费），检查天气、邀请、装包和刷新后的状态。跨区域连接可能需要数分钟。天气暂时不可用时脚本会等约一分钟再试一次。最终应看到「联调成功」，截图保存在 `frontend/previews/live/`，请勿公开含邀请信息的截图。
+
+如果想核对真实调用，可在自己的测试库中运行下面两条只读 SQL。第一条按任务类型统计状态，`P`、`G`、`C` 分别对应行程解析、清单生成和清单检查，三类都应出现 `succeeded`。第二条查看调用预算使用量。对照运行前后的变化和模型平台的调用记录排查，重试会影响次数。
+
+```sql
+SELECT module, status, COUNT(*) FROM operations GROUP BY module, status;
+SELECT used FROM provider_budget;
+```
 
 ## 方案 C · 部署到自己的 Vercel 和 Neon
 
@@ -151,6 +176,9 @@ npm --prefix frontend run dev
 云端入口会在冷启动时检查并应用待执行的数据库迁移。前端、API 和模型调用都在云端运行，访客不需要连接开发者的 Wi-Fi。
 
 ## 常见问题
+
+- **修改配置没生效**：重启后端。系统中已有的同名环境变量会优先于 `--env-file`，请检查终端是否预设了旧的 `DATABASE_URL` 或 `MODEL_API_KEY`。排查时不要公开连接串或密钥。
+- **数据库连接慢或超时**：确认网络允许访问数据库端口，检查 Neon 项目区域和连接地址。首次唤醒后可重试迁移。创建行程或装包遇到超时，先刷新确认写入结果，再决定是否重试。
 
 | 现象 | 排查方法 |
 | --- | --- |
