@@ -27,11 +27,23 @@ module.exports=async(req,res)=>{
     const u=new URL(req.url,"http://localhost");
     const route=u.searchParams.get("route") || u.pathname.replace(/^\/v1\//,"");
     if(!/^[a-zA-Z0-9_-]+(\/[a-zA-Z0-9_-]+)*$/.test(route))return res.status(404).end();
-    u.searchParams.delete("route");
-    const {app,pool,providers}=await (boot??=init().catch(e=>{boot=null;throw e}));
+    for(const key of [...u.searchParams.keys()]) if(!["limit","cursor","mode"].includes(key)) u.searchParams.delete(key);
     const headers={};
     for(const k of ["authorization","content-type","idempotency-key","if-match"])
       if(req.headers[k])headers[k]=req.headers[k];
+    if(!process.env.DATABASE_URL && process.env.HEAN_BRIDGE){
+      const {url,key}=JSON.parse(process.env.HEAN_BRIDGE);
+      const relay=await fetch(url+"/v1/"+route+u.search,{
+        method:req.method, headers:{...headers,"X-Bridge":key},
+        body:req.body===undefined ? undefined : JSON.stringify(req.body),
+        signal:AbortSignal.timeout(125000),redirect:"error"
+      });
+      res.statusCode=relay.status;
+      for(const k of ["content-type","x-packing-assistant","location","retry-after","x-request-id"])
+        if(relay.headers.has(k))res.setHeader(k,relay.headers.get(k));
+      return res.end(Buffer.from(await relay.arrayBuffer()));
+    }
+    const {app,pool,providers}=await (boot??=init().catch(e=>{boot=null;throw e}));
     const response=await app.inject({method:req.method,url:"/v1/"+route+u.search,headers,
       remoteAddress:req.headers["x-vercel-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress,
       payload:req.body});
